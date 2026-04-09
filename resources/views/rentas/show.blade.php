@@ -1,70 +1,165 @@
-<!DOCTYPE html>
-<html>
-<head>
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  ImageBackground,
+  ActivityIndicator,
+} from 'react-native';
+import { getRentas, getArticulos } from './src/services/api';
 
-<title>Detalle de Renta</title>
+export default function App() {
+  const [rentas, setRentas] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  useEffect(() => {
+    const fetchRentas = async () => {
+      try {
+        const rentasData = await getRentas();
 
-</head>
+        // Traemos artículos para cada renta
+        const rentasConArticulos = await Promise.all(
+          rentasData.map(async (renta) => {
+            const articulos = await getArticulos(renta.id);
+            return { ...renta, articulos };
+          })
+        );
 
-<body class="bg-light">
+        setRentas(rentasConArticulos);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-<div class="container mt-5">
+    fetchRentas();
+  }, []);
 
-<div class="card shadow">
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#0000ff" />
+        <Text>Cargando rentas...</Text>
+      </View>
+    );
+  }
 
-<div class="card-header bg-primary text-white">
-<h3>Detalle de Renta #{{ $renta->id }}</h3>
-</div>
+  return (
+    <ImageBackground
+      source={{ uri: 'https://www.eventosgrandia.com.mx/wp-content/uploads/2019/06/7IgVJL9F_img1.jpeg' }}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <Text style={styles.title}>Rentas</Text>
 
-<div class="card-body">
+        {rentas.map((renta) => (
+          <View key={renta.id} style={styles.rentaContainer}>
+            <View style={styles.rentaHeader}>
+              <Text style={[styles.rentaText, styles.headerText]}>Cliente: {renta.cliente}</Text>
+              <Text style={[styles.rentaText, styles.headerText]}>Fecha: {renta.fecha}</Text>
+              <Text style={[styles.rentaText, styles.headerText]}>Total: ${renta.total}</Text>
+            </View>
 
-<p><strong>Cliente:</strong> {{ $renta->user->name ?? 'Sin usuario' }}</p>
+            {/* Tabla de artículos */}
+            <View style={styles.table}>
+              {/* Encabezado */}
+              <View style={[styles.tableRow, styles.tableHeader]}>
+                <Text style={styles.tableCell}>Artículo</Text>
+                <Text style={styles.tableCell}>Cantidad</Text>
+                <Text style={styles.tableCell}>Precio</Text>
+              </View>
 
-<p><strong>Fecha renta:</strong> {{ $renta->fecha_renta }}</p>
+              {/* Filas de artículos */}
+              {renta.articulos.map((art, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.tableRow,
+                    index % 2 === 0 ? styles.rowEven : styles.rowOdd,
+                  ]}
+                >
+                  <Text style={styles.tableCell}>{art.nombre}</Text>
+                  <Text style={styles.tableCell}>{art.cantidad}</Text>
+                  <Text style={styles.tableCell}>${art.precio}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    </ImageBackground>
+  );
+}
 
-<p><strong>Fecha entrega:</strong> {{ $renta->fecha_entrega }}</p>
-
-<p><strong>Dirección evento:</strong> {{ $renta->direccion_evento }}</p>
-
-
-<h4>Artículos</h4>
-
-<table border="1" width="100%">
-<tr>
-<th>Artículo</th>
-<th>Cantidad</th>
-<th>Precio</th>
-<th>Subtotal</th>
-</tr>
-
-@foreach($renta->detalles as $detalle)
-
-<tr>
-<td>{{ $detalle->nombre_articulo }}</td>
-<td>{{ $detalle->cantidad }}</td>
-<td>$ {{ $detalle->precio_unitario }}</td>
-<td>$ {{ $detalle->cantidad * $detalle->precio_unitario }}</td>
-</tr>
-
-@endforeach
-
-</table>
-
-</table>
-
-<h4 class="text-end">TOTAL: ${{ number_format($renta->total,2) }}</h4>
-
-<a href="{{ route('rentas.index') }}" class="btn btn-secondary">
-Volver
-</a>
-
-</div>
-
-</div>
-
-</div>
-
-</body>
-</html>
+const styles = StyleSheet.create({
+  background: {
+    flex: 1,
+  },
+  scrollContainer: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#000',
+    textAlign: 'center',
+    marginBottom: 20,
+    textShadowColor: '#fff',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  rentaContainer: {
+    backgroundColor: 'rgba(230,230,230,0.95)',
+    borderRadius: 10,
+    marginBottom: 20,
+    padding: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  rentaHeader: {
+    marginBottom: 10,
+  },
+  rentaText: {
+    fontSize: 16,
+    marginBottom: 3,
+  },
+  headerText: {
+    fontWeight: 'bold',
+  },
+  table: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+  tableRow: {
+    flexDirection: 'row',
+    paddingVertical: 8,
+    paddingHorizontal: 5,
+  },
+  tableHeader: {
+    backgroundColor: '#d9d9d9',
+  },
+  tableCell: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 15,
+  },
+  rowEven: {
+    backgroundColor: '#f9f9f9',
+  },
+  rowOdd: {
+    backgroundColor: '#ffffff',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

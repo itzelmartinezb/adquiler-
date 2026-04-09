@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class DetalleRenta extends Model
 {
-    protected $table = 'detalle_rentas';
+    use HasFactory;
 
     protected $fillable = [
         'renta_id',
@@ -15,13 +16,13 @@ class DetalleRenta extends Model
         'precio_unitario'
     ];
 
-    public function articulo()
-    {
-        return $this->belongsTo(Articulo::class);
-    }
-
     public function renta()
     {
         return $this->belongsTo(Renta::class);
+    }
+
+    public function articulo()
+    {
+        return $this->belongsTo(Articulo::class);
     }
 }

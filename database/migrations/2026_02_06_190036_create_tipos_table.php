@@ -1,3 +1,4 @@
+
 public function up(): void
 {
     Schema::create('tipos', function (Blueprint $table) {
