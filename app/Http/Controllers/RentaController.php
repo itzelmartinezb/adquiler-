@@ -38,8 +38,7 @@ class RentaController extends Controller
             'detalles.*.articulo_id' => 'required|exists:articulos,id',
             'detalles.*.cantidad' => 'required|integer|min:1',
         ]);
-
-        // Crear la renta
+    
         $renta = Renta::create([
             'cliente' => $request->cliente,
             'correo' => $request->correo,
@@ -145,7 +144,7 @@ class RentaController extends Controller
 
         foreach ($rentas as $renta) {
             $inicio = Carbon::parse($renta->fecha_renta);
-            $fin = Carbon::parse($renta->fecha_entrega); // corregido
+            $fin = Carbon::parse($renta->fecha_entrega);
 
             if ($fin->lt($inicio)) {
                 [$inicio, $fin] = [$fin, $inicio];
@@ -154,29 +153,31 @@ class RentaController extends Controller
             $eventos[] = [
                 'start' => $inicio->format('Y-m-d'),
                 'end' => $fin->addDay()->format('Y-m-d'),
-                'display' => 'background', // bloque visual
+                'display' => 'background',
                 'color' => 'red',
             ];
         }
 
         return response()->json($eventos);
     }
+
     public function apiIndex()
-{
-    return response()->json(\App\Models\Renta::all());
-}
+    {
+        return response()->json(\App\Models\Renta::all());
+    }
 
-public function apiShow($id)
-{
-    $renta = \App\Models\Renta::with('detalles.articulo')->findOrFail($id);
+    public function apiShow($id)
+    {
+        $renta = \App\Models\Renta::with('detalles.articulo')->findOrFail($id);
 
-    $articulos = $renta->detalles->map(function ($detalle) {
-        return [
-            'id' => $detalle->id,
-            'nombre' => $detalle->articulo->nombre,
-            'cantidad' => $detalle->cantidad,
-        ];
-    });
+        $articulos = $renta->detalles->map(function ($detalle) {
+            return [
+                'id' => $detalle->id,
+                'nombre' => $detalle->articulo->nombre,
+                'cantidad' => $detalle->cantidad,
+            ];
+        });
 
-    return response()->json($articulos);
-}
+        return response()->json($articulos);
+    }
+} // <-- cierre final de la clase, sin líneas en blanco extra
